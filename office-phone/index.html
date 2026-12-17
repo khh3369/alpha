@@ -507,8 +507,11 @@
     <!-- 좌측: 실시간 말풍선 대화창 -->
     <section class="panel">
       <div class="panel-head">
-        <span class="panel-title">💬 실시간 통화 대화창</span>
-        <span id="audioBadge" class="badge green">수화기선 입력 대기</span>
+        <span id="chatTitle" class="panel-title">💬 실시간 통화 대화창</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="backLiveBtn" class="pill" style="display:none;padding:3px 9px;font-size:11.5px;" onclick="backToLiveChat()">↩ 실시간으로</button>
+          <span id="audioBadge" class="badge green">수화기선 입력 대기</span>
+        </div>
       </div>
       <div id="captionList" class="chat-body">
         <div class="msg-row sys">
@@ -531,7 +534,7 @@
         <div class="tabs-mini">
           <button class="tab-btn active" data-tab="summary" onclick="setTab('summary')">요약 · 브리핑</button>
           <button class="tab-btn" data-tab="memo" onclick="setTab('memo')">메모 (<span id="memoCount">0</span>)</button>
-          <button class="tab-btn" data-tab="history" onclick="setTab('history')">저장 · 녹음</button>
+          <button class="tab-btn" data-tab="history" onclick="setTab('history')">통화 리스트 (<span id="histCount">0</span>)</button>
         </div>
         <span id="roleBadge" class="badge">관리자 전체 권한</span>
       </div>
@@ -1078,13 +1081,88 @@ function saveCallRecord() {
   if (captions.length === 0) return;
   const hist = getHistory();
   hist.unshift({ id: Date.now(), date: new Date().toLocaleString('ko-KR'), role: currentRole, lines: captions.slice() });
-  localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 20)));
+  localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 30)));
   renderHistory();
 }
 function getHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
 
+let viewingHistoryId = null;
+
+function openHistoryChat(id) {
+  const rec = getHistory().find(h => h.id === id);
+  if (!rec) return;
+  viewingHistoryId = id;
+  const list = document.getElementById('captionList');
+  list.innerHTML = `<div class="kakao-date-pill">${escapeHtml(rec.date)} · 저장된 통화</div>`;
+  rec.lines.forEach(l => {
+    const row = document.createElement('div');
+    const kind = l.isMe ? 'me' : 'other';
+    row.className = `msg-row ${kind}`;
+    if (kind === 'me') {
+      row.innerHTML = `
+        <div class="msg-col">
+          <div class="msg-bubble-line">
+            <div class="msg-bubble">${escapeHtml(l.text)}</div>
+            <span class="msg-time">${escapeHtml(l.time || '')}</span>
+          </div>
+        </div>
+      `;
+    } else {
+      const initial = escapeHtml((l.speaker || '상').slice(0, 1));
+      row.innerHTML = `
+        <div class="kakao-avatar">${initial}</div>
+        <div class="msg-col">
+          <div class="msg-sender">${escapeHtml(l.speaker || '상대방')}</div>
+          <div class="msg-bubble-line">
+            <div class="msg-bubble">${escapeHtml(l.text)}</div>
+            <span class="msg-time">${escapeHtml(l.time || '')}</span>
+          </div>
+        </div>
+      `;
+    }
+    list.appendChild(row);
+  });
+  list.scrollTop = 0;
+  document.getElementById('chatTitle').textContent = `📂 지난 통화 대화방 (${rec.lines.length}문장)`;
+  document.getElementById('backLiveBtn').style.display = 'inline-block';
+  const prevCaptions = captions;
+  captions = rec.lines.slice();
+  analyzeTranscript();
+  captions = prevCaptions;
+  renderHistory();
+  list.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function backToLiveChat() {
+  viewingHistoryId = null;
+  document.getElementById('chatTitle').textContent = '💬 실시간 통화 대화창';
+  document.getElementById('backLiveBtn').style.display = 'none';
+  const list = document.getElementById('captionList');
+  if (captions.length === 0) {
+    list.innerHTML = '<div class="msg-row sys"><div class="msg-bubble">⚡ 자동 통화 대기 켜기를 한 번 눌러 두면, 전화가 와서 수화기를 들 때 소리를 감지해 자동 녹음 · 실시간 대화창 · 요약이 바로 시작됩니다.</div></div>';
+  } else {
+    list.innerHTML = `<div class="kakao-date-pill">${todayKoreanDate()}</div>`;
+    const copy = captions.slice();
+    captions = [];
+    copy.forEach(c => appendBubble(c.speaker, c.text, c.isMe ? 'me' : 'other'));
+  }
+  analyzeTranscript();
+  renderHistory();
+}
+
+function deleteHistory(id, ev) {
+  ev.stopPropagation();
+  if (currentRole === 'guest') return;
+  localStorage.setItem(HIST_KEY, JSON.stringify(getHistory().filter(h => h.id !== id)));
+  if (viewingHistoryId === id) backToLiveChat();
+  else renderHistory();
+}
+
 function renderHistory() {
   const el = document.getElementById('historyList');
+  const hist = getHistory();
+  const countEl = document.getElementById('histCount');
+  if (countEl) countEl.textContent = currentRole === 'guest' ? '🔒' : hist.length;
   if (currentRole === 'guest') {
     el.innerHTML = '<div class="locked-box">🔒 게스트 모드에서는 이전 통화 기록과 녹음 파일에 접근할 수 없습니다.</div>';
     return;
@@ -1096,13 +1174,20 @@ function renderHistory() {
       <div style="margin-top:6px;"><a class="pill" href="${r.url}" download="office-call-${r.time.replace(':','')}.webm">녹음 파일 저장</a></div>
     </div>
   `).join('');
-  const hist = getHistory();
-  const histHtml = hist.map(h => `
-    <div class="card-box">
-      <h4>📞 ${h.date} (${h.lines.length}문장)</h4>
-      <div style="font-size:12.5px;color:var(--muted);">${h.lines.map(l => `${l.speaker}: ${escapeHtml(l.text)}`).join('<br>')}</div>
-    </div>
-  `).join('');
+  const histHtml = hist.map(h => {
+    const firstLine = h.lines && h.lines[0] ? h.lines[0].text : '통화 내용';
+    const isSelected = viewingHistoryId === h.id;
+    return `
+      <div class="card-box" onclick="openHistoryChat(${h.id})" style="cursor:pointer;${isSelected ? 'border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,0.18);' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h4 style="margin:0;">📞 ${escapeHtml(h.date)} · ${h.lines.length}문장</h4>
+          <button class="pill" style="padding:2px 8px;font-size:11px;" onclick="deleteHistory(${h.id}, event)">삭제</button>
+        </div>
+        <div style="font-size:13px;color:var(--text);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(firstLine)}</div>
+        <div style="font-size:11.5px;color:var(--accent);margin-top:4px;font-weight:600;">${isSelected ? '● 대화방 열려 있음' : '눌러서 카톡 대화방 열기 →'}</div>
+      </div>
+    `;
+  }).join('');
   el.innerHTML = (recHtml + histHtml) || '<div class="notice">저장된 통화 기록이나 녹음이 없습니다.</div>';
 }
 

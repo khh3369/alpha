@@ -1,7 +1,7 @@
 /* 알파 오피스폰 PWA 서비스워커 — 최소 구성
    · 문서(navigation) 요청: 네트워크 우선(항상 최신 화면), 오프라인이면 캐시
    · 그 밖의 GET: 캐시 우선 + 백그라운드 갱신 */
-const CACHE = 'alpha-office-phone-v5';
+const CACHE = 'alpha-office-phone-v6';
 const CORE = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
