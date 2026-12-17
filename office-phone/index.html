@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>알파 오피스폰</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b101b">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>알파 오피스폰</title>
 <style>
   :root {
     --bg: #0b101b;
@@ -583,6 +583,9 @@ let analyser = null;
 let vadLoopId = null;
 let mediaRecorder = null;
 let recordedChunks = [];
+let sttSegmentTimer = null;
+let sttRecorder = null;
+let sttChunks = [];
 let recognition = null;
 let callSeconds = 0;
 let callTimer = null;
@@ -869,19 +872,14 @@ function startCallSession() {
   document.getElementById('manualBtn').textContent = '⏹️ 통화 종료 및 저장';
   document.getElementById('manualBtn').className = 'btn btn-danger';
 
-  // 실제 오디오 녹음 시작
+  // 실제 오디오 전체 녹음 시작 (파일 저장용 - 끊김 없이 통째로 저장)
   const groqKey = localStorage.getItem(GROQ_KEY_STORE) || '';
   if (audioStream && window.MediaRecorder) {
     try {
       recordedChunks = [];
       mediaRecorder = new MediaRecorder(audioStream);
-      mediaRecorder.ondataavailable = async (e) => {
-        if (e.data.size > 0) {
-          recordedChunks.push(e.data);
-          if (groqKey && e.data.size > 2000) {
-            transcribeChunkWithGroq(e.data, groqKey);
-          }
-        }
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
       };
       mediaRecorder.onstop = () => {
         if (recordedChunks.length > 0) {
@@ -891,8 +889,13 @@ function startCallSession() {
           renderHistory();
         }
       };
-      mediaRecorder.start(5000);
+      mediaRecorder.start(1000);
     } catch {}
+  }
+
+  // Groq 키가 있으면 매 구간 완전한 WebM 헤더가 포함된 세그먼트로 정밀 전사
+  if (groqKey && audioStream && window.MediaRecorder) {
+    startSttSegmentLoop(groqKey);
   }
 
   // Groq 키가 없을 때만 브라우저 내장 SpeechRecognition 시도 (안드로이드 마이크 충돌 시 안내)
@@ -929,12 +932,44 @@ function startCallSession() {
   }
 }
 
+function startSttSegmentLoop(apiKey) {
+  const runOneSegment = () => {
+    if (!isInCall || !audioStream) return;
+    try {
+      sttChunks = [];
+      sttRecorder = new MediaRecorder(audioStream);
+      sttRecorder.ondataavailable = (e) => { if (e.data.size > 0) sttChunks.push(e.data); };
+      sttRecorder.onstop = () => {
+        if (sttChunks.length > 0) {
+          const blob = new Blob(sttChunks, { type: sttRecorder.mimeType || 'audio/webm' });
+          if (blob.size > 3500) transcribeChunkWithGroq(blob, apiKey);
+        }
+        if (isInCall) runOneSegment();
+      };
+      sttRecorder.start();
+      sttSegmentTimer = setTimeout(() => {
+        if (sttRecorder && sttRecorder.state === 'recording') {
+          try { sttRecorder.stop(); } catch {}
+        }
+      }, 6000);
+    } catch {}
+  };
+  runOneSegment();
+}
+
+const WHISPER_NOISE_SET = new Set([
+  '감사합니다', '감사합니다.', '시청해주셔서 감사합니다.', '시청해 주셔서 감사합니다.',
+  '구독과 좋아요 부탁드립니다.', 'MBC 뉴스 이덕영입니다.', '고맙습니다.', '네.'
+]);
+
 async function transcribeChunkWithGroq(blob, apiKey) {
   try {
     const fd = new FormData();
-    fd.append('file', blob, 'chunk.webm');
-    fd.append('model', 'whisper-large-v3-turbo');
+    fd.append('file', blob, 'segment.webm');
+    fd.append('model', 'whisper-large-v3');
     fd.append('language', 'ko');
+    fd.append('temperature', '0');
+    fd.append('prompt', '한국어 사무실 전화 통화입니다. 예약, 일정, 준비물, 견적, 상품명, 가격에 대한 자연스러운 한국어 대화입니다.');
     const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${apiKey}` },
@@ -942,15 +977,20 @@ async function transcribeChunkWithGroq(blob, apiKey) {
     });
     if (!res.ok) return;
     const data = await res.json();
-    if (data.text && data.text.trim()) {
-      appendBubble('통화 대화', data.text.trim(), 'other');
-    }
+    const txt = (data.text || '').trim();
+    if (!txt || txt.length < 2 || WHISPER_NOISE_SET.has(txt)) return;
+    lastVoiceAt = Date.now();
+    appendBubble('통화 대화', txt, 'other');
   } catch {}
 }
 
 function finishCallSession() {
   isInCall = false;
   stopTimer();
+  if (sttSegmentTimer) { clearTimeout(sttSegmentTimer); sttSegmentTimer = null; }
+  if (sttRecorder && sttRecorder.state !== 'inactive') {
+    try { sttRecorder.stop(); } catch {}
+  }
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     try { mediaRecorder.stop(); } catch {}
   }
