@@ -255,9 +255,9 @@
   .badge.amber { background: var(--amber-soft); color: var(--amber); }
   .badge.red { background: var(--red-soft); color: var(--red); }
 
-  /* 대화창 (말풍선 UI) */
+  /* 대화창 (카카오톡 채팅방 테마) */
   .chat-body {
-    padding: 12px 14px;
+    padding: 14px 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -265,45 +265,93 @@
     overflow-y: auto;
     min-height: 280px;
     max-height: 460px;
+    background: #b2c7d9;
+  }
+  .kakao-date-pill {
+    align-self: center;
+    background: rgba(0, 0, 0, 0.16);
+    color: #fff;
+    font-size: 11px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin: 2px 0 4px;
   }
   .msg-row {
     display: flex;
-    flex-direction: column;
-    max-width: 84%;
+    gap: 8px;
+    max-width: 88%;
+    align-items: flex-start;
   }
   .msg-row.other { align-self: flex-start; }
-  .msg-row.me { align-self: flex-end; align-items: flex-end; }
-  .msg-row.sys { align-self: center; max-width: 96%; align-items: center; }
-  .msg-meta {
-    font-size: 11px;
-    color: var(--muted);
-    margin-bottom: 3px;
+  .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-row.sys { align-self: center; max-width: 94%; justify-content: center; }
+  .kakao-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 13px;
+    background: #8aa4bc;
+    color: #fff;
     display: flex;
-    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+  }
+  .msg-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .msg-sender {
+    font-size: 11.5px;
+    color: #2f3b46;
+    font-weight: 600;
+    margin: 0 0 3px 2px;
+  }
+  .msg-bubble-line {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .msg-row.me .msg-bubble-line {
+    flex-direction: row-reverse;
+  }
+  .msg-time {
+    font-size: 10px;
+    color: #3e4d5c;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-bottom: 2px;
   }
   .msg-bubble {
-    padding: 9px 13px;
-    border-radius: 14px;
+    position: relative;
+    padding: 8px 12px;
+    border-radius: 13px;
     font-size: 14px;
+    line-height: 1.45;
     word-break: keep-all;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    color: #191919;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.08);
   }
   .msg-row.other .msg-bubble {
-    border-top-left-radius: 4px;
+    background: #ffffff;
+    border-top-left-radius: 3px;
   }
   .msg-row.me .msg-bubble {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    border-top-right-radius: 4px;
+    background: #fee500;
+    border-top-right-radius: 3px;
   }
   .msg-row.sys .msg-bubble {
-    background: transparent;
-    border: 1px dashed var(--border);
-    color: var(--muted);
-    font-size: 12.5px;
+    background: rgba(0, 0, 0, 0.16);
+    border: none;
+    box-shadow: none;
+    color: #fff;
+    font-size: 12px;
     text-align: center;
+    border-radius: 12px;
+    padding: 7px 12px;
   }
   .chat-input-bar {
     display: flex;
@@ -535,7 +583,18 @@ const MEMO_KEY = 'alpha_office_memos_v1';
 const HIST_KEY = 'alpha_office_history_v1';
 
 function nowTime() {
-  return new Date().toTimeString().slice(0, 5);
+  const d = new Date();
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const ampm = h < 12 ? '오전' : '오후';
+  const h12 = h % 12 || 12;
+  return `${ampm} ${h12}:${m}`;
+}
+
+function todayKoreanDate() {
+  const d = new Date();
+  const days = ['일', '월', '화', '수', '목', '금', '토'];
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}요일`;
 }
 
 function escapeHtml(str) {
@@ -618,7 +677,7 @@ function appendBubble(speaker, text, kind = 'other') {
   const list = document.getElementById('captionList');
   if (captions.length === 0 && kind !== 'sys') {
     const firstSys = list.querySelector('.msg-row.sys');
-    if (firstSys) list.innerHTML = '';
+    if (firstSys) list.innerHTML = `<div class="kakao-date-pill">${todayKoreanDate()}</div>`;
   }
   const time = nowTime();
   if (kind !== 'sys') {
@@ -628,10 +687,26 @@ function appendBubble(speaker, text, kind = 'other') {
   row.className = `msg-row ${kind}`;
   if (kind === 'sys') {
     row.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
-  } else {
+  } else if (kind === 'me') {
     row.innerHTML = `
-      <div class="msg-meta"><span>${escapeHtml(speaker)}</span><span>${time}</span></div>
-      <div class="msg-bubble">${escapeHtml(text)}</div>
+      <div class="msg-col">
+        <div class="msg-bubble-line">
+          <div class="msg-bubble">${escapeHtml(text)}</div>
+          <span class="msg-time">${time}</span>
+        </div>
+      </div>
+    `;
+  } else {
+    const initial = escapeHtml(speaker.slice(0, 1));
+    row.innerHTML = `
+      <div class="kakao-avatar">${initial}</div>
+      <div class="msg-col">
+        <div class="msg-sender">${escapeHtml(speaker)}</div>
+        <div class="msg-bubble-line">
+          <div class="msg-bubble">${escapeHtml(text)}</div>
+          <span class="msg-time">${time}</span>
+        </div>
+      </div>
     `;
   }
   list.appendChild(row);
