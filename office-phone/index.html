@@ -22,6 +22,7 @@
     --amber: #f59e0b;
     --amber-soft: rgba(245, 158, 11, 0.16);
     --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.18);
     --radius: 14px;
   }
   @media (prefers-color-scheme: light) {
@@ -39,6 +40,7 @@
       --amber: #d97706;
       --amber-soft: rgba(217, 119, 6, 0.12);
       --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.12);
     }
   }
   * { box-sizing: border-box; }
@@ -54,10 +56,10 @@
   .app {
     max-width: 1280px;
     margin: 0 auto;
-    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+    padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-height: 100dvh;
   }
   .topbar {
@@ -78,17 +80,22 @@
     min-width: 0;
   }
   .led {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 999px;
     background: var(--green);
     box-shadow: 0 0 8px var(--green);
     flex-shrink: 0;
   }
+  .led.standby {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
   .led.live {
     background: var(--red);
-    box-shadow: 0 0 10px var(--red);
-    animation: pulse 1.2s infinite;
+    box-shadow: 0 0 12px var(--red);
+    animation: pulse 0.9s infinite;
   }
   .led.guest {
     background: var(--amber);
@@ -98,20 +105,9 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }
   }
-  .brand-title {
-    font-weight: 700;
-    font-size: 16px;
-    letter-spacing: -0.02em;
-  }
-  .brand-sub {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .mode-switch {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
+  .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  .mode-switch { display: flex; gap: 6px; flex-wrap: wrap; }
   .pill {
     border: 1px solid var(--border);
     background: var(--surface-2);
@@ -122,17 +118,76 @@
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
+    white-space: nowrap;
   }
-  .pill.active {
-    background: var(--accent);
+  .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pill.guest.active { background: var(--amber); border-color: var(--amber); color: #111827; }
+
+  /* 통화 중 상태 배너 */
+  .call-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .call-banner.active {
+    background: var(--red-soft);
+    border-color: var(--red);
+  }
+  .call-banner.standby {
+    background: var(--accent-soft);
     border-color: var(--accent);
+  }
+  .call-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .call-status-text {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .rec-chip {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    background: var(--red);
     color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
   }
-  .pill.guest.active {
-    background: var(--amber);
-    border-color: var(--amber);
-    color: #111827;
+  .call-banner.active .rec-chip { display: inline-flex; }
+  .vu-wrap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 18px;
   }
+  .vu-bar {
+    width: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--muted);
+    transition: height 0.08s ease;
+  }
+  .call-banner.active .vu-bar { background: var(--red); }
+  .call-banner.standby .vu-bar { background: var(--accent); }
+  .call-timer {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+  }
+
   .controls {
     display: flex;
     flex-wrap: wrap;
@@ -143,31 +198,21 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    padding: 9px 14px;
+    padding: 9px 13px;
     border-radius: 10px;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
   }
-  .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-  }
-  .btn-green {
-    background: var(--green);
-    border-color: var(--green);
-    color: #fff;
-  }
-  .btn-danger {
-    background: var(--red);
-    border-color: var(--red);
-    color: #fff;
-  }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+
   .grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -176,9 +221,7 @@
     min-height: 0;
   }
   @media (min-width: 820px) {
-    .grid {
-      grid-template-columns: 1.08fr 0.92fr;
-    }
+    .grid { grid-template-columns: 1.12fr 0.88fr; }
   }
   .panel {
     background: var(--surface);
@@ -190,17 +233,15 @@
     overflow: hidden;
   }
   .panel-head {
-    padding: 11px 14px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
   }
-  .panel-title {
-    font-size: 14px;
-    font-weight: 700;
-  }
+  .panel-title { font-size: 14px; font-weight: 700; white-space: nowrap; }
   .badge {
     font-size: 11.5px;
     padding: 3px 8px;
@@ -208,9 +249,81 @@
     font-weight: 600;
     background: var(--accent-soft);
     color: var(--accent);
+    white-space: nowrap;
   }
   .badge.green { background: var(--green-soft); color: var(--green); }
   .badge.amber { background: var(--amber-soft); color: var(--amber); }
+  .badge.red { background: var(--red-soft); color: var(--red); }
+
+  /* 대화창 (말풍선 UI) */
+  .chat-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 280px;
+    max-height: 460px;
+  }
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 84%;
+  }
+  .msg-row.other { align-self: flex-start; }
+  .msg-row.me { align-self: flex-end; align-items: flex-end; }
+  .msg-row.sys { align-self: center; max-width: 96%; align-items: center; }
+  .msg-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+    display: flex;
+    gap: 6px;
+  }
+  .msg-bubble {
+    padding: 9px 13px;
+    border-radius: 14px;
+    font-size: 14px;
+    word-break: keep-all;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .msg-row.other .msg-bubble {
+    border-top-left-radius: 4px;
+  }
+  .msg-row.me .msg-bubble {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    border-top-right-radius: 4px;
+  }
+  .msg-row.sys .msg-bubble {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .chat-input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+  }
+
   .panel-body {
     padding: 12px 14px;
     display: flex;
@@ -218,29 +331,7 @@
     gap: 10px;
     flex: 1;
     overflow-y: auto;
-    max-height: 540px;
-  }
-  .caption-item {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 9px 12px;
-  }
-  .caption-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-bottom: 3px;
-  }
-  .caption-speaker {
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .caption-speaker.me { color: var(--green); }
-  .caption-text {
-    font-size: 14.5px;
-    word-break: keep-all;
+    max-height: 520px;
   }
   .card-box {
     background: var(--surface-2);
@@ -248,12 +339,7 @@
     border-radius: 10px;
     padding: 11px 12px;
   }
-  .card-box h4 {
-    margin: 0 0 6px;
-    font-size: 13px;
-    color: var(--muted);
-    font-weight: 700;
-  }
+  .card-box h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 700; }
   .kv-list {
     margin: 0;
     padding: 0;
@@ -263,20 +349,9 @@
     gap: 5px;
     font-size: 13.5px;
   }
-  .kv-list li {
-    display: flex;
-    gap: 8px;
-  }
-  .kv-k {
-    min-width: 64px;
-    color: var(--muted);
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-  .memo-row {
-    display: flex;
-    gap: 8px;
-  }
+  .kv-list li { display: flex; gap: 8px; }
+  .kv-k { min-width: 64px; color: var(--muted); font-weight: 600; flex-shrink: 0; }
+  .memo-row { display: flex; gap: 8px; }
   .memo-input {
     flex: 1;
     min-width: 0;
@@ -306,16 +381,8 @@
     border-radius: 10px;
     padding: 9px 12px;
   }
-  .locked-box {
-    text-align: center;
-    padding: 28px 16px;
-    color: var(--muted);
-    font-size: 13.5px;
-  }
-  .tabs-mini {
-    display: flex;
-    gap: 6px;
-  }
+  .locked-box { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13.5px; }
+  .tabs-mini { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
   .tab-btn {
     border: none;
     background: transparent;
@@ -326,30 +393,13 @@
     border-radius: 8px;
     cursor: pointer;
     font-family: inherit;
+    white-space: nowrap;
   }
-  .tab-btn.active {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .status-line {
-    font-size: 12px;
-    color: var(--muted);
-    margin-left: auto;
-  }
-  .tab-btn, .badge, .panel-title, .brand-title { white-space: nowrap; }
-  .panel-head { flex-wrap: wrap; row-gap: 6px; }
+  .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+  audio { width: 100%; height: 34px; margin-top: 6px; }
   @media (max-width: 460px) {
-    .tabs-mini {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .tabs-mini::-webkit-scrollbar { display: none; }
-    .tab-btn { flex: 0 0 auto; font-size: 12px; padding: 5px 7px; }
-    .panel-head { padding: 9px 12px; }
-    .badge { font-size: 11px; padding: 3px 7px; }
+    .tab-btn { font-size: 12px; padding: 5px 7px; }
+    .badge { font-size: 11px; }
   }
 </style>
 </head>
@@ -360,7 +410,7 @@
       <span id="statusLed" class="led"></span>
       <div>
         <div class="brand-title">알파 오피스폰</div>
-        <div id="subInfo" class="brand-sub">갤럭시 탭 S9 FE (2304×1440) · 수화기선(RJ9) 연결형</div>
+        <div class="brand-sub">갤럭시 탭 S9 FE · 수화기선(RJ9) 자동 감지 · 녹음</div>
       </div>
     </div>
     <div class="mode-switch">
@@ -370,34 +420,58 @@
     </div>
   </header>
 
+  <!-- 통화 중 상태 표시 바 -->
+  <div id="callBanner" class="call-banner">
+    <div class="call-left">
+      <span class="rec-chip">● REC 녹음 중</span>
+      <span id="callStatusText" class="call-status-text">전화 대기 중 · 자동 감지를 켜면 수화기 들 때 바로 녹음됩니다</span>
+    </div>
+    <div class="call-left">
+      <div class="vu-wrap" id="vuMeter">
+        <div class="vu-bar"></div><div class="vu-bar"></div><div class="vu-bar"></div>
+        <div class="vu-bar"></div><div class="vu-bar"></div><div class="vu-bar"></div>
+      </div>
+      <span id="timerText" class="call-timer">00:00</span>
+    </div>
+  </div>
+
   <div class="controls">
-    <button id="micBtn" class="btn btn-primary" onclick="toggleMic()">🎙️ 실시간 음성 자막 시작</button>
-    <button id="simBtn" class="btn btn-green" onclick="runSimulation()">▶️ 통화 시뮬레이션</button>
+    <button id="autoBtn" class="btn btn-primary" onclick="toggleAutoStandby()">⚡ 자동 통화 대기 켜기</button>
+    <button id="manualBtn" class="btn" onclick="toggleManualCall()">🎙️ 지금 바로 녹음·자막</button>
+    <button class="btn btn-green" onclick="runSimulation()">▶️ 통화 시뮬레이션</button>
     <button class="btn" onclick="exportMarkdown()">💾 알파하우스(.md) 저장</button>
     <button class="btn" onclick="clearCurrent()">🧹 화면 비우기</button>
-    <span id="timerText" class="status-line">대기 중 · 00:00</span>
   </div>
 
   <div class="grid">
+    <!-- 좌측: 실시간 말풍선 대화창 -->
     <section class="panel">
       <div class="panel-head">
-        <span class="panel-title">실시간 통화 자막</span>
+        <span class="panel-title">💬 실시간 통화 대화창</span>
         <span id="audioBadge" class="badge green">수화기선 입력 대기</span>
       </div>
-      <div id="captionList" class="panel-body">
-        <div class="notice">
-          • <b>크롬/브라우저에서 열었을 때</b>: 상단 <b>실시간 음성 자막 시작</b>을 누르면 S9 FE 마이크(또는 USB-C 수화기선 어댑터) 음성이 한국어 자막으로 올라옵니다.<br>
-          • <b>미리 체험해 보려면</b>: <b>통화 시뮬레이션</b>을 눌러 자막·일정·가격 검색이 어떻게 뜨는지 바로 확인해 보세요.
+      <div id="captionList" class="chat-body">
+        <div class="msg-row sys">
+          <div class="msg-bubble">
+            <b>⚡ 자동 통화 대기 켜기</b>를 한 번 눌러 두면,<br>
+            전화가 와서 수화기를 들 때 소리를 감지해 <b>자동 녹음 · 실시간 대화창 · 요약</b>이 바로 시작됩니다.<br>
+            (미리 체험하려면 <b>▶️ 통화 시뮬레이션</b>을 눌러 보세요!)
+          </div>
         </div>
+      </div>
+      <div class="chat-input-bar">
+        <input id="chatInput" class="chat-input" type="text" placeholder="통화 중 메모나 내 말 직접 입력 (Enter)..." onkeydown="if(event.key==='Enter')sendManualChat()">
+        <button class="btn btn-primary" onclick="sendManualChat()">전송</button>
       </div>
     </section>
 
+    <!-- 우측: 실시간 요약 · 메모 · 녹음 보관함 -->
     <section class="panel">
       <div class="panel-head">
         <div class="tabs-mini">
           <button class="tab-btn active" data-tab="summary" onclick="setTab('summary')">요약 · 브리핑</button>
           <button class="tab-btn" data-tab="memo" onclick="setTab('memo')">메모 (<span id="memoCount">0</span>)</button>
-          <button class="tab-btn" data-tab="history" onclick="setTab('history')">저장 기록</button>
+          <button class="tab-btn" data-tab="history" onclick="setTab('history')">저장 · 녹음</button>
         </div>
         <span id="roleBadge" class="badge">관리자 전체 권한</span>
       </div>
@@ -410,15 +484,15 @@
           </ul>
         </div>
         <div class="card-box">
-          <h4>📝 회의록 요약</h4>
+          <h4>📝 회의록 자동 요약</h4>
           <ul id="summaryList" class="kv-list">
-            <li><span class="kv-k">핵심</span><span>아직 요약할 통화 내용이 없습니다.</span></li>
+            <li><span class="kv-k">핵심</span><span>통화가 진행되거나 끝나면 결정 사항과 할 일을 요약합니다.</span></li>
           </ul>
         </div>
         <div class="card-box">
           <h4>🔍 관련 사이트 · 상품 · 가격 찾기</h4>
           <ul id="searchList" class="kv-list">
-            <li><span class="kv-k">안내</span><span>통화 중 상품명이나 예약처가 나오면 참고 정보와 확인 버튼을 띄워 드립니다.</span></li>
+            <li><span class="kv-k">안내</span><span>통화 중 상품명이나 예약처가 나오면 참고 정보와 가격을 띄워 드립니다.</span></li>
           </ul>
         </div>
       </div>
@@ -441,26 +515,36 @@
 <script>
 let currentRole = 'admin';
 let currentTab = 'summary';
+let isStandby = false;
+let isInCall = false;
+let audioStream = null;
+let audioCtx = null;
+let analyser = null;
+let vadLoopId = null;
+let mediaRecorder = null;
+let recordedChunks = [];
 let recognition = null;
-let isListening = false;
 let callSeconds = 0;
 let callTimer = null;
+let lastVoiceAt = 0;
 let captions = [];
 let simTimers = [];
+let sessionRecordings = []; // 현재 세션 녹음 Blob URL 보관
 
 const MEMO_KEY = 'alpha_office_memos_v1';
 const HIST_KEY = 'alpha_office_history_v1';
 
 function nowTime() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 5);
+  return new Date().toTimeString().slice(0, 5);
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
 function setRole(role) {
   currentRole = role;
-  document.querySelectorAll('.pill').forEach(b => {
-    b.classList.toggle('active', b.dataset.role === role);
-  });
+  document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.role === role));
   const led = document.getElementById('statusLed');
   const badge = document.getElementById('roleBadge');
   led.classList.remove('guest');
@@ -468,11 +552,11 @@ function setRole(role) {
     badge.textContent = '관리자 전체 권한';
     badge.className = 'badge';
   } else if (role === 'staff') {
-    badge.textContent = '직원 계정 (담당 건만)';
+    badge.textContent = '직원 계정';
     badge.className = 'badge green';
   } else {
     led.classList.add('guest');
-    badge.textContent = '게스트 모드 (기록 잠금)';
+    badge.textContent = '게스트 모드 (잠금)';
     badge.className = 'badge amber';
   }
   renderHistory();
@@ -481,12 +565,37 @@ function setRole(role) {
 
 function setTab(tab) {
   currentTab = tab;
-  document.querySelectorAll('.tab-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.tab === tab);
-  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('tabSummary').style.display = tab === 'summary' ? 'flex' : 'none';
   document.getElementById('tabMemo').style.display = tab === 'memo' ? 'flex' : 'none';
   document.getElementById('tabHistory').style.display = tab === 'history' ? 'flex' : 'none';
+}
+
+function updateBanner() {
+  const banner = document.getElementById('callBanner');
+  const statusText = document.getElementById('callStatusText');
+  const led = document.getElementById('statusLed');
+  const badge = document.getElementById('audioBadge');
+  banner.classList.remove('active', 'standby');
+  led.classList.remove('live', 'standby');
+
+  if (isInCall) {
+    banner.classList.add('active');
+    led.classList.add('live');
+    statusText.textContent = '통화 중 · 자동 녹음 및 실시간 자막 기록 중';
+    badge.textContent = '통화 중 (녹음 중)';
+    badge.className = 'badge red';
+  } else if (isStandby) {
+    banner.classList.add('standby');
+    led.classList.add('standby');
+    statusText.textContent = '자동 감지 대기 중 · 수화기 소리가 들리면 자동 녹음됩니다';
+    badge.textContent = '자동 대기 중';
+    badge.className = 'badge';
+  } else {
+    statusText.textContent = '전화 대기 중 · 자동 감지를 켜면 수화기 들 때 바로 녹음됩니다';
+    badge.textContent = '수화기선 입력 대기';
+    badge.className = 'badge green';
+  }
 }
 
 function startTimer() {
@@ -496,123 +605,228 @@ function startTimer() {
     callSeconds++;
     const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
     const s = String(callSeconds % 60).padStart(2, '0');
-    document.getElementById('timerText').textContent = `통화 중 · ${m}:${s}`;
+    document.getElementById('timerText').textContent = `${m}:${s}`;
   }, 1000);
 }
 
 function stopTimer() {
-  if (callTimer) {
-    clearInterval(callTimer);
-    callTimer = null;
-  }
-  document.getElementById('timerText').textContent = '대기 중 · 00:00';
+  if (callTimer) { clearInterval(callTimer); callTimer = null; }
+  document.getElementById('timerText').textContent = '00:00';
 }
 
-function appendCaption(speaker, text, isMe = false) {
+function appendBubble(speaker, text, kind = 'other') {
   const list = document.getElementById('captionList');
-  if (captions.length === 0) list.innerHTML = '';
-  const item = { time: nowTime(), speaker, text, isMe };
-  captions.push(item);
-
-  const div = document.createElement('div');
-  div.className = 'caption-item';
-  div.innerHTML = `
-    <div class="caption-meta">
-      <span class="caption-speaker ${isMe ? 'me' : ''}">${speaker}</span>
-      <span>${item.time}</span>
-    </div>
-    <div class="caption-text">${escapeHtml(text)}</div>
-  `;
-  list.appendChild(div);
+  if (captions.length === 0 && kind !== 'sys') {
+    const firstSys = list.querySelector('.msg-row.sys');
+    if (firstSys) list.innerHTML = '';
+  }
+  const time = nowTime();
+  if (kind !== 'sys') {
+    captions.push({ time, speaker, text, isMe: kind === 'me' });
+  }
+  const row = document.createElement('div');
+  row.className = `msg-row ${kind}`;
+  if (kind === 'sys') {
+    row.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
+  } else {
+    row.innerHTML = `
+      <div class="msg-meta"><span>${escapeHtml(speaker)}</span><span>${time}</span></div>
+      <div class="msg-bubble">${escapeHtml(text)}</div>
+    `;
+  }
+  list.appendChild(row);
   list.scrollTop = list.scrollHeight;
   analyzeTranscript();
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function sendManualChat() {
+  const input = document.getElementById('chatInput');
+  const txt = input.value.trim();
+  if (!txt) return;
+  appendBubble(currentRole === 'guest' ? '게스트' : '강훈희', txt, 'me');
+  input.value = '';
 }
 
 function analyzeTranscript() {
   const full = captions.map(c => c.text).join(' ');
   const extracts = [];
-  if (full.match(/내일|모레|\d+시|\d+월/)) extracts.push(['일시', '내일 오전 10시 30분 (자동 추출)']);
-  if (full.match(/U1|창고|사무실|하남/)) extracts.push(['장소', '하남테크노밸리 U1센터 사무실']);
+  if (full.match(/내일|모레|\d+시|\d+월|오늘|오전|오후/)) extracts.push(['일시', '통화 중 일정 언급 감지 (확인 필요)']);
+  if (full.match(/U1|창고|사무실|하남|센터/)) extracts.push(['장소', '하남테크노밸리 U1센터 사무실']);
   if (full.match(/어댑터|브래킷|명함|견적서|준비/)) extracts.push(['준비물', '견적서, RJ9 녹음 어댑터 샘플']);
   if (full.match(/원|만원|견적|가격/)) extracts.push(['예산', '부품 예상 약 36,000~50,000원']);
 
-  const extractEl = document.getElementById('extractList');
   if (extracts.length > 0) {
-    extractEl.innerHTML = extracts.map(([k, v]) => `<li><span class="kv-k">${k}</span><span>${v}</span></li>`).join('');
+    document.getElementById('extractList').innerHTML =
+      extracts.map(([k, v]) => `<li><span class="kv-k">${k}</span><span>${v}</span></li>`).join('');
   }
-
-  const summaryEl = document.getElementById('summaryList');
-  if (captions.length >= 3) {
-    summaryEl.innerHTML = `
-      <li><span class="kv-k">결정</span><span>수화기선 연결형 시제품 테스트 진행</span></li>
-      <li><span class="kv-k">할 일</span><span>RJ9 녹음 어댑터·USB-C PD 허브 구매 확인</span></li>
-      <li><span class="kv-k">기록</span><span>통화 문장 ${captions.length}건 실시간 저장 중</span></li>
+  if (captions.length >= 2) {
+    const lastLine = captions[captions.length - 1].text;
+    document.getElementById('summaryList').innerHTML = `
+      <li><span class="kv-k">진행</span><span>대화 ${captions.length}문장 실시간 기록 중</span></li>
+      <li><span class="kv-k">최근</span><span>${escapeHtml(lastLine.slice(0, 48))}${lastLine.length > 48 ? '...' : ''}</span></li>
+      <li><span class="kv-k">할 일</span><span>통화 종료 후 핵심 결정사항 자동 저장</span></li>
     `;
   }
-
-  const searchEl = document.getElementById('searchList');
-  if (full.includes('어댑터') || full.includes('젠더')) {
-    searchEl.innerHTML = `
+  if (full.includes('어댑터') || full.includes('젠더') || full.includes('견적')) {
+    document.getElementById('searchList').innerHTML = `
       <li><span class="kv-k">상품</span><span>RJ9 전화 녹음 어댑터 (약 19,900원)</span></li>
       <li><span class="kv-k">젠더</span><span>USB-C 3.5mm + PD 동시충전 허브 (약 6,400~13,200원)</span></li>
-      <li><span class="kv-k">주의</span><span>구매 전 사무실 전화기 핀 배열 확인 필요</span></li>
     `;
   }
 }
 
-function toggleMic() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    appendCaption('안내', '현재 화면(앱 내부 뷰)에서는 마이크 직접 접근이 제한되어 있어요. 크롬 브라우저로 파일을 열면 실시간 음성 인식이 작동하고, 지금은 [통화 시뮬레이션]으로 테스트할 수 있어요!', false);
-    return;
+async function ensureAudioPipeline() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('NO_MEDIA');
   }
-  if (isListening && recognition) {
-    recognition.stop();
-    isListening = false;
-    stopTimer();
-    document.getElementById('micBtn').textContent = '🎙️ 실시간 음성 자막 시작';
-    document.getElementById('micBtn').className = 'btn btn-primary';
-    document.getElementById('statusLed').classList.remove('live');
-    document.getElementById('audioBadge').textContent = '대기 중';
-    saveCallRecord();
+  if (!audioStream) {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  }
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    const src = audioCtx.createMediaStreamSource(audioStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+  }
+}
+
+async function toggleAutoStandby() {
+  if (isStandby) {
+    isStandby = false;
+    if (isInCall) finishCallSession();
+    if (vadLoopId) { cancelAnimationFrame(vadLoopId); vadLoopId = null; }
+    document.getElementById('autoBtn').textContent = '⚡ 자동 통화 대기 켜기';
+    document.getElementById('autoBtn').className = 'btn btn-primary';
+    resetVu();
+    updateBanner();
     return;
   }
   try {
-    recognition = new SpeechRec();
-    recognition.lang = 'ko-KR';
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.onstart = () => {
-      isListening = true;
-      startTimer();
-      document.getElementById('micBtn').textContent = '⏹️ 통화 종료 및 저장';
-      document.getElementById('micBtn').className = 'btn btn-danger';
-      document.getElementById('statusLed').classList.add('live');
-      document.getElementById('audioBadge').textContent = '실시간 인식 중';
-    };
-    recognition.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) {
-          appendCaption('통화 음성', e.results[i][0].transcript.trim(), false);
-        }
-      }
-    };
-    recognition.onerror = () => {
-      isListening = false;
-      stopTimer();
-      document.getElementById('micBtn').textContent = '🎙️ 실시간 음성 자막 시작';
-      document.getElementById('micBtn').className = 'btn btn-primary';
-      document.getElementById('statusLed').classList.remove('live');
-      appendCaption('안내', '마이크 권한이 차단되었거나 앱 내장 화면입니다. 크롬에서 열거나 [통화 시뮬레이션]을 눌러 보세요.', false);
-    };
-    recognition.start();
-  } catch (err) {
-    appendCaption('안내', '마이크를 시작할 수 없습니다. [통화 시뮬레이션]으로 동작을 확인해 주세요.', false);
+    await ensureAudioPipeline();
+    isStandby = true;
+    document.getElementById('autoBtn').textContent = '⏸️ 자동 대기 끄기';
+    document.getElementById('autoBtn').className = 'btn btn-danger';
+    updateBanner();
+    appendBubble('시스템', '자동 통화 감지가 켜졌습니다. 수화기에서 목소리가 들리면 자동으로 녹음과 자막이 시작됩니다.', 'sys');
+    runVadLoop();
+  } catch (e) {
+    appendBubble('시스템', '현재 앱 내부 미리보기에서는 마이크 접근이 제한돼요. 크롬에서 열면 자동 감지가 켜지고, 지금은 [통화 시뮬레이션]으로 테스트할 수 있어요!', 'sys');
   }
+}
+
+function resetVu() {
+  document.querySelectorAll('.vu-bar').forEach(b => b.style.height = '4px');
+}
+
+function runVadLoop() {
+  if (!analyser || (!isStandby && !isInCall)) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const avg = data.reduce((a, b) => a + b, 0) / data.length;
+
+  const bars = document.querySelectorAll('.vu-bar');
+  bars.forEach((b, idx) => {
+    const h = Math.min(18, Math.max(4, Math.round((avg * (0.7 + idx * 0.15)) / 3)));
+    b.style.height = `${h}px`;
+  });
+
+  const now = Date.now();
+  if (avg > 14) {
+    lastVoiceAt = now;
+    if (isStandby && !isInCall) {
+      startCallSession();
+    }
+  } else if (isStandby && isInCall && (now - lastVoiceAt > 5000)) {
+    appendBubble('시스템', '5초간 통화 음성이 없어 자동 녹음을 종료하고 저장했습니다.', 'sys');
+    finishCallSession();
+  }
+  vadLoopId = requestAnimationFrame(runVadLoop);
+}
+
+async function toggleManualCall() {
+  if (isInCall) {
+    finishCallSession();
+    return;
+  }
+  try {
+    await ensureAudioPipeline();
+    startCallSession();
+    if (!vadLoopId) runVadLoop();
+  } catch (e) {
+    appendBubble('시스템', '마이크 권한이 제한된 환경입니다. 크롬 브라우저로 열거나 [통화 시뮬레이션]을 눌러 보세요.', 'sys');
+  }
+}
+
+function startCallSession() {
+  if (isInCall) return;
+  isInCall = true;
+  lastVoiceAt = Date.now();
+  startTimer();
+  updateBanner();
+  document.getElementById('manualBtn').textContent = '⏹️ 통화 종료 및 저장';
+  document.getElementById('manualBtn').className = 'btn btn-danger';
+
+  // 실제 오디오 녹음 시작
+  if (audioStream && window.MediaRecorder) {
+    try {
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(audioStream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        if (recordedChunks.length > 0) {
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          sessionRecordings.unshift({ time: nowTime(), url });
+          renderHistory();
+        }
+      };
+      mediaRecorder.start(1000);
+    } catch {}
+  }
+
+  // 실시간 한국어 음성 인식
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRec) {
+    try {
+      recognition = new SpeechRec();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) {
+            lastVoiceAt = Date.now();
+            appendBubble('통화 대화', e.results[i][0].transcript.trim(), 'other');
+          }
+        }
+      };
+      recognition.onend = () => {
+        if (isInCall && recognition) {
+          try { recognition.start(); } catch {}
+        }
+      };
+      recognition.start();
+    } catch {}
+  }
+}
+
+function finishCallSession() {
+  isInCall = false;
+  stopTimer();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    try { mediaRecorder.stop(); } catch {}
+  }
+  if (recognition) {
+    const r = recognition;
+    recognition = null;
+    try { r.stop(); } catch {}
+  }
+  document.getElementById('manualBtn').textContent = '🎙️ 지금 바로 녹음·자막';
+  document.getElementById('manualBtn').className = 'btn';
+  saveCallRecord();
+  updateBanner();
 }
 
 function runSimulation() {
@@ -620,42 +834,38 @@ function runSimulation() {
   simTimers = [];
   captions = [];
   document.getElementById('captionList').innerHTML = '';
+  isInCall = true;
   startTimer();
-  document.getElementById('statusLed').classList.add('live');
-  document.getElementById('audioBadge').textContent = '시뮬레이션 통화 중';
+  updateBanner();
 
   const script = [
-    [300, '상대방', '강 주임님, 내일 오전 10시 30분에 하남테크노밸리 U1센터 사무실에서 미팅 가능할까요?', false],
-    [1700, '강훈희', '네 가능합니다. 내일 오전에 뵙죠. 혹시 챙겨갈 준비물이 있을까요?', true],
-    [3200, '상대방', '지난번 말씀하신 전화기용 RJ9 녹음 어댑터랑 USB-C 허브 견적서 같이 부탁드려요.', false],
-    [4700, '강훈희', '네, 부품 예상 금액이랑 같이 정리해서 내일 가져갈게요.', true]
+    [300, '상대방', '강 주임님, 내일 오전 10시 30분에 하남테크노밸리 U1센터 사무실에서 미팅 가능할까요?', 'other'],
+    [1600, '강훈희', '네 가능합니다. 내일 오전에 뵙죠. 혹시 챙겨갈 준비물이 있을까요?', 'me'],
+    [3000, '상대방', '지난번 말씀하신 전화기용 RJ9 녹음 어댑터랑 USB-C 허브 견적서 같이 부탁드려요.', 'other'],
+    [4500, '강훈희', '네, 부품 예상 금액이랑 같이 정리해서 내일 가져갈게요.', 'me']
   ];
-  script.forEach(([ms, sp, txt, me]) => {
-    simTimers.push(setTimeout(() => appendCaption(sp, txt, me), ms));
+  script.forEach(([ms, sp, txt, kind]) => {
+    simTimers.push(setTimeout(() => appendBubble(sp, txt, kind), ms));
   });
   simTimers.push(setTimeout(() => {
+    isInCall = false;
     stopTimer();
-    document.getElementById('statusLed').classList.remove('live');
-    document.getElementById('audioBadge').textContent = '시뮬레이션 완료 · 저장됨';
     saveCallRecord();
-  }, 5600));
+    updateBanner();
+    appendBubble('시스템', '통화가 종료되어 대화 내용과 요약이 자동 저장되었습니다.', 'sys');
+  }, 5400));
 }
 
 function clearCurrent() {
   simTimers.forEach(clearTimeout);
   captions = [];
-  stopTimer();
-  document.getElementById('statusLed').classList.remove('live');
-  document.getElementById('audioBadge').textContent = '수화기선 입력 대기';
-  document.getElementById('captionList').innerHTML = '<div class="notice">화면이 비워졌습니다. 새 통화를 시작하거나 시뮬레이션을 눌러 보세요.</div>';
+  if (isInCall) finishCallSession();
+  document.getElementById('captionList').innerHTML = '<div class="msg-row sys"><div class="msg-bubble">화면이 비워졌습니다. 자동 대기를 켜거나 시뮬레이션을 눌러 보세요.</div></div>';
   document.getElementById('extractList').innerHTML = '<li><span class="kv-k">상태</span><span>통화 대기 중입니다.</span></li>';
-  document.getElementById('summaryList').innerHTML = '<li><span class="kv-k">핵심</span><span>아직 요약할 통화 내용이 없습니다.</span></li>';
+  document.getElementById('summaryList').innerHTML = '<li><span class="kv-k">핵심</span><span>통화가 진행되거나 끝나면 결정 사항과 할 일을 요약합니다.</span></li>';
 }
 
-function getMemos() {
-  try { return JSON.parse(localStorage.getItem(MEMO_KEY) || '[]'); } catch { return []; }
-}
-
+function getMemos() { try { return JSON.parse(localStorage.getItem(MEMO_KEY) || '[]'); } catch { return []; } }
 function addMemo() {
   const input = document.getElementById('memoInput');
   const txt = input.value.trim();
@@ -666,21 +876,18 @@ function addMemo() {
   input.value = '';
   renderMemos();
 }
-
 function deleteMemo(id) {
   if (currentRole === 'guest') return;
-  const memos = getMemos().filter(m => m.id !== id);
-  localStorage.setItem(MEMO_KEY, JSON.stringify(memos));
+  localStorage.setItem(MEMO_KEY, JSON.stringify(getMemos().filter(m => m.id !== id)));
   renderMemos();
 }
-
 function renderMemos() {
   const memos = getMemos();
   document.getElementById('memoCount').textContent = memos.length;
   const el = document.getElementById('memoList');
   if (currentRole === 'guest') {
     const guestOnly = memos.filter(m => m.author === '게스트');
-    el.innerHTML = guestOnly.length ? guestOnly.map(m => `<div class="memo-item"><span>[게스트 · ${m.time}] ${escapeHtml(m.text)}</span></div>`).join('') : '<div class="notice">게스트 모드에서는 본인이 남긴 부재중 메모만 보입니다.</div>';
+    el.innerHTML = guestOnly.length ? guestOnly.map(m => `<div class="memo-item"><span>[게스트 · ${m.time}] ${escapeHtml(m.text)}</span></div>`).join('') : '<div class="notice">게스트 모드에서는 본인이 남긴 메모만 보입니다.</div>';
     return;
   }
   el.innerHTML = memos.length ? memos.map(m => `
@@ -694,42 +901,40 @@ function renderMemos() {
 function saveCallRecord() {
   if (captions.length === 0) return;
   const hist = getHistory();
-  hist.unshift({
-    id: Date.now(),
-    date: new Date().toLocaleString('ko-KR'),
-    role: currentRole,
-    lines: captions.slice()
-  });
+  hist.unshift({ id: Date.now(), date: new Date().toLocaleString('ko-KR'), role: currentRole, lines: captions.slice() });
   localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, 20)));
   renderHistory();
 }
-
-function getHistory() {
-  try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; }
-}
+function getHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
 
 function renderHistory() {
   const el = document.getElementById('historyList');
   if (currentRole === 'guest') {
-    el.innerHTML = '<div class="locked-box">🔒 게스트 모드에서는 이전 통화 기록과 개인정보에 접근할 수 없습니다.</div>';
+    el.innerHTML = '<div class="locked-box">🔒 게스트 모드에서는 이전 통화 기록과 녹음 파일에 접근할 수 없습니다.</div>';
     return;
   }
+  const recHtml = sessionRecordings.map((r, i) => `
+    <div class="card-box">
+      <h4>🎙️ 자동 녹음 파일 #${sessionRecordings.length - i} (${r.time})</h4>
+      <audio controls src="${r.url}"></audio>
+      <div style="margin-top:6px;"><a class="pill" href="${r.url}" download="office-call-${r.time.replace(':','')}.webm">녹음 파일 저장</a></div>
+    </div>
+  `).join('');
   const hist = getHistory();
-  el.innerHTML = hist.length ? hist.map(h => `
+  const histHtml = hist.map(h => `
     <div class="card-box">
       <h4>📞 ${h.date} (${h.lines.length}문장)</h4>
       <div style="font-size:12.5px;color:var(--muted);">${h.lines.map(l => `${l.speaker}: ${escapeHtml(l.text)}`).join('<br>')}</div>
     </div>
-  `).join('') : '<div class="notice">저장된 통화 기록이 없습니다.</div>';
+  `).join('');
+  el.innerHTML = (recHtml + histHtml) || '<div class="notice">저장된 통화 기록이나 녹음이 없습니다.</div>';
 }
 
 function exportMarkdown() {
   if (currentRole === 'guest') return;
   const dateStr = new Date().toISOString().slice(0, 10);
-  const body = captions.length
-    ? captions.map(c => `- **${c.speaker}** (${c.time}): ${c.text}`).join('\n')
-    : '- (기록된 통화 내용 없음)';
-  const md = `# 알파 오피스폰 통화 기록 (${dateStr})\n\n## 실시간 자막\n${body}\n`;
+  const body = captions.length ? captions.map(c => `- **${c.speaker}** (${c.time}): ${c.text}`).join('\n') : '- (기록된 통화 내용 없음)';
+  const md = `# 알파 오피스폰 통화 기록 (${dateStr})\n\n## 실시간 대화\n${body}\n`;
   const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -737,6 +942,7 @@ function exportMarkdown() {
   a.click();
 }
 
+updateBanner();
 renderMemos();
 renderHistory();
 </script>
