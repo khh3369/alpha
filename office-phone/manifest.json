@@ -1,0 +1,20 @@
+{
+  "name": "알파 오피스폰",
+  "short_name": "오피스폰",
+  "description": "수화기선 연결형 AI 통화 비서 — 실시간 자막, 요약, 메모, 통화 기록",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b101b",
+  "theme_color": "#0b101b",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
